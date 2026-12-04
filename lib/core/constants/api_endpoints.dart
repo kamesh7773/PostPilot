@@ -27,6 +27,8 @@ class ApiEndpoints {
   static const String aiPlan = '/ai/plan';
   static const String plan = '/plan';
   static String planItem(String id) => '/plan/$id';
+  static String planItemFormat(String id) => '/plan/$id/format';
+  static const String planCreate = '/plan/create';
 
   // Live QR posts (dev only)
   static const String brands = '/brands';

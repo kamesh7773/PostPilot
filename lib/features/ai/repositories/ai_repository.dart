@@ -15,8 +15,8 @@ AiRepository aiRepository(Ref ref) => AiRepository(ref);
 class AiRepository extends BaseApiService {
   AiRepository(super.ref);
 
-  /// POST /ai/plan: plans 7 days starting at [start] (local date).
-  /// Autopilot only: the AI makes and posts every slot.
+  /// POST /ai/plan: suggests 7 days starting at [start] (local date).
+  /// Nothing is created until the user approves a day ([createDay]).
   Future<ApiResponse<void>> generatePlan(DateTime start) async {
     try {
       final date = start.toIso8601String().substring(0, 10);
@@ -28,7 +28,7 @@ class AiRepository extends BaseApiService {
         ApiEndpoints.aiPlan,
         data: {
           'startDate': date,
-          'autopilot': true,
+          'autopilot': false,
           if (timezone.isNotEmpty) 'timezone': timezone,
         },
         // A whole week with captions is the slowest AI call.
@@ -67,7 +67,37 @@ class AiRepository extends BaseApiService {
     try {
       await patch(
         ApiEndpoints.planItem(id),
-        data: {'date': ?date, 'time': ?time, 'caption': ?caption, if (retry) 'retry': true},
+        data: {
+          'date': ?date,
+          'time': ?time,
+          'caption': ?caption,
+          if (retry) 'retry': true,
+        },
+      );
+      return ApiResponse.success(null);
+    } on DioException catch (e) {
+      return _failure(e);
+    }
+  }
+
+  /// POST /plan/create: the AI makes and schedules every suggestion on
+  /// [date] (YYYY-MM-DD), or every suggestion of the plan when it's null.
+  Future<ApiResponse<void>> createPosts({String? date}) async {
+    try {
+      await post(ApiEndpoints.planCreate, data: {'date': ?date});
+      return ApiResponse.success(null);
+    } on DioException catch (e) {
+      return _failure(e);
+    }
+  }
+
+  /// POST /plan/{id}/format: swaps a suggestion for a new idea in [format].
+  Future<ApiResponse<void>> changeFormat(String id, String format) async {
+    try {
+      await post(
+        ApiEndpoints.planItemFormat(id),
+        data: {'format': format},
+        options: Options(receiveTimeout: const Duration(minutes: 2)),
       );
       return ApiResponse.success(null);
     } on DioException catch (e) {

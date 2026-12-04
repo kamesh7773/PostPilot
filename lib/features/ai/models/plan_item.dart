@@ -21,7 +21,7 @@ class PlanItem {
   /// Status of the post made from this slot (scheduled, published, ...).
   final String? postStatus;
 
-  /// Autopilot: off (user adds media), pending, generating, ready, failed.
+  /// off (a suggestion, not created yet), pending, generating, ready, failed.
   final String autoStatus;
   final String? autoError;
 
@@ -84,6 +84,9 @@ class PlanItem {
 
   /// Time and caption can change until the post starts publishing.
   bool get isEditable => postStatus == null || postStatus == 'scheduled';
+
+  /// A suggestion the user can still change; nothing is created yet.
+  bool get isSuggestion => autoStatus == 'off' && !isFilled;
 
   /// The AI is still making this slot's photo or video.
   bool get isGenerating =>
